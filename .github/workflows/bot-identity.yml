@@ -1,0 +1,35 @@
+# ВРЕМЕННЫЙ workflow: проверка, какому боту принадлежит токен.
+# Локальная машина не видит api.telegram.org, поэтому getMe
+# выполняется на сервере GitHub. После проверки файл удалить.
+name: Bot identity check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  whoami:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: getMe — who does the token belong to?
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python - <<'EOF'
+          import json, os, urllib.request
+          token = os.environ["TELEGRAM_BOT_TOKEN"]
+          url = f"https://api.telegram.org/bot{token}/getMe"
+          with urllib.request.urlopen(url, timeout=20) as resp:
+              data = json.load(resp)
+          if not data.get("ok"):
+              raise SystemExit(f"API error: {data}")
+          r = data["result"]
+          print("id       :", r["id"])
+          print("username :", "@" + r["username"])
+          print("name     :", r.get("first_name"))
+          print("can_pm    :", r.get("can_join_groups"))
+          EOF
