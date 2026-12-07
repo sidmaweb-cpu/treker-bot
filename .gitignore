@@ -1,0 +1,30 @@
+# Секреты — никогда не коммитить
+.env
+
+# База данных и её служебные файлы
+*.db
+*.db-wal
+*.db-shm
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Тесты и инструменты
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Редакторы и ОС
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+.DS_Store
+
+# Логи
+*.log
