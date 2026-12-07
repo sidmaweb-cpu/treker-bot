@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from aiogram import Dispatcher
 
-from . import common, habits, stats, tasks
+from . import common, freetext, habits, stats, tasks
 
 
 def register(dp: Dispatcher) -> None:
@@ -17,3 +17,6 @@ def register(dp: Dispatcher) -> None:
     dp.include_router(tasks.router)
     dp.include_router(habits.router)
     dp.include_router(stats.router)
+    # Свободный текст — строго последним (FR-9): он перехватывает всё,
+    # до чего не дошли остальные, и не должен съедать их сообщения.
+    dp.include_router(freetext.router)

@@ -5,14 +5,11 @@ from __future__ import annotations
 import os
 
 import pytest
-from aiogram import Dispatcher
-from aiogram.fsm.storage.memory import MemoryStorage
 
-from tracker import handlers
 from tracker import keyboards as K
 from tracker import texts as T
-from tracker.config import Config, ConfigError, load_config
-from tracker.db import Database, Task
+from tracker.config import ConfigError, load_config
+from tracker.db import Task
 from tracker.handlers.common import OwnerOnlyMiddleware
 
 
@@ -112,24 +109,13 @@ def test_config_proxy_requires_scheme(clean_env, tmp_path):
 # ----------------------------------------------------------------------
 # Сборка диспетчера
 # ----------------------------------------------------------------------
-def test_dispatcher_registers_all_routers(tmp_path):
-    cfg = Config(
-        bot_token="123456:AAFsecret",
-        allowed_user_ids=frozenset(),
-        openai_api_key=None,
-        openai_model="gpt-4o-mini",
-        db_path=str(tmp_path / "smoke.db"),
-        reminder_poll_seconds=30,
-    )
-    db = Database(cfg.db_path)
-    dp = Dispatcher(storage=MemoryStorage(), db=db, cfg=cfg)
-    dp.update.outer_middleware(OwnerOnlyMiddleware(cfg.allowed_user_ids))
-    handlers.register(dp)
+def test_dispatcher_registers_all_routers(app):
+    """Диспетчер собирается со всеми пятью роутерами (включая freetext)."""
+    dp, _bot, _session, _db = app
 
-    assert len(dp.sub_routers) == 4
+    assert len(dp.sub_routers) == 5
     for router in dp.sub_routers:
         assert router.message.handlers or router.callback_query.handlers
-    db.close()
 
 
 def test_owner_only_middleware_starts_empty():

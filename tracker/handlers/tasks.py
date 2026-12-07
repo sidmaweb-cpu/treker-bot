@@ -103,15 +103,18 @@ async def cb_new_task(cb: CallbackQuery, state: FSMContext) -> None:
         await cb.answer(T.PROMPT_TASK_TITLE, show_alert=True)
 
 
-@router.message(TaskForm.title, F.text)
-async def on_task_title(
+async def create_task_from_text(
     message: Message,
     state: FSMContext,
     db: Database,
     cfg: Config,
+    raw: str,
 ) -> None:
-    """Принимает текст задачи, разбирает срок/приоритет и сохраняет."""
-    raw = " ".join((message.text or "").split())
+    """Разбирает текст, создаёт задачу и отвечает карточкой (FR-3).
+
+    Общая точка входа для FSM-ввода по кнопке (FR-2) и для свободного
+    текста (FR-9): оба пути обязаны вести в одну и ту же логику.
+    """
     if len(raw) < 2:
         await message.answer(T.ERR_EMPTY)
         return
@@ -149,6 +152,18 @@ async def on_task_title(
         f"<i>{T.SOURCE_NOTE[source]}</i>",
         reply_markup=K.task_created(),
     )
+
+
+@router.message(TaskForm.title, F.text)
+async def on_task_title(
+    message: Message,
+    state: FSMContext,
+    db: Database,
+    cfg: Config,
+) -> None:
+    """Принимает текст задачи из FSM-состояния (FR-2)."""
+    raw = " ".join((message.text or "").split())
+    await create_task_from_text(message, state, db, cfg, raw)
 
 
 # ----------------------------------------------------------------------

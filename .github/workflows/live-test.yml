@@ -1,23 +1,23 @@
-# ВРЕМЕННЫЙ workflow: живой прогон бота на сервере GitHub.
-# Нужен, потому что api.telegram.org заблокирован провайдером на
-# локальной машине, а серверы GitHub Telegram не блокируют.
-# После проверки файл можно удалить.
-name: Live test (temporary)
+# Демо-прогон бота: поднимает @treker3_bot на сервере GitHub на
+# несколько минут. Полезно, когда с локальной машины Telegram
+# недоступен (api.telegram.org заблокирован провайдером) —
+# серверы GitHub Telegram не блокируют.
+name: 🤖 Демо-бот (живой прогон)
 
 on:
   workflow_dispatch:
     inputs:
       minutes:
-        description: "How long the bot keeps running (minutes)"
+        description: "Сколько минут бот будет работать"
         required: true
         default: "10"
       allowed_ids:
-        description: "ALLOWED_USER_IDS (comma-separated), empty = open for everyone"
+        description: "ALLOWED_USER_IDS через запятую; пусто = открыт всем"
         required: false
         default: ""
 
 jobs:
-  live:
+  demo:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -35,16 +35,16 @@ jobs:
           python-version: "3.12"
           cache: pip
 
-      - name: Install dependencies
+      - name: Установка зависимостей
         run: pip install -r requirements.txt
 
-      - name: Preflight — can the runner reach api.telegram.org?
+      - name: Проверка связи с api.telegram.org
         run: |
           echo "GET https://api.telegram.org:"
           curl -sS --max-time 15 https://api.telegram.org || true
           echo
 
-      - name: Run bot
+      - name: Запуск бота
         run: |
           mins="${{ inputs.minutes }}"
           set +e
@@ -58,7 +58,7 @@ jobs:
           echo "Bot exited with code ${code}"
           exit "$code"
 
-      - name: Upload SQLite database as artifact
+      - name: Сохранить базу данных (артефакт)
         if: always()
         uses: actions/upload-artifact@v4
         with:
