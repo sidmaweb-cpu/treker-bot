@@ -1,0 +1,67 @@
+# ВРЕМЕННЫЙ workflow: живой прогон бота на сервере GitHub.
+# Нужен, потому что api.telegram.org заблокирован провайдером на
+# локальной машине, а серверы GitHub Telegram не блокируют.
+# После проверки файл можно удалить.
+name: Live test (temporary)
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "How long the bot keeps running (minutes)"
+        required: true
+        default: "10"
+      allowed_ids:
+        description: "ALLOWED_USER_IDS (comma-separated), empty = open for everyone"
+        required: false
+        default: ""
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      ALLOWED_USER_IDS: ${{ inputs.allowed_ids }}
+      DB_PATH: tracker.db
+      REMINDER_POLL_SECONDS: "15"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Preflight — can the runner reach api.telegram.org?
+        run: |
+          echo "GET https://api.telegram.org:"
+          curl -sS --max-time 15 https://api.telegram.org || true
+          echo
+
+      - name: Run bot
+        run: |
+          mins="${{ inputs.minutes }}"
+          set +e
+          timeout "${mins}m" python run.py
+          code=$?
+          set -e
+          if [ "$code" -eq 124 ]; then
+            echo "Timer reached (${mins} min) — bot stopped normally."
+            exit 0
+          fi
+          echo "Bot exited with code ${code}"
+          exit "$code"
+
+      - name: Upload SQLite database as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tracker-db
+          path: tracker.db
+          if-no-files-found: ignore
